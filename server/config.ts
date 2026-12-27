@@ -1,3 +1,4 @@
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
@@ -7,13 +8,19 @@ dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-// Works from both server/ (tsx) and dist/server/ (compiled)
+// Works from server/ (tsx), dist/server/ (compiled), and Vercel serverless bundles
 export const ROOT_DIR = path.resolve(__dirname, path.basename(__dirname) === 'server' && path.basename(path.dirname(__dirname)) === 'dist' ? '../..' : '..');
 
 export const PORT = Number(process.env.PORT || 3000);
 export const JWT_SECRET = process.env.JWT_SECRET || 'twiggy-genie-dev-secret-change-in-prod';
-export const DB_PATH = process.env.DB_PATH || path.join(ROOT_DIR, 'storage', 'twiggy.db.json');
-export const DATA_DIR = path.join(ROOT_DIR, 'data');
+export const DB_PATH =
+  process.env.DB_PATH ||
+  (process.env.VERCEL ? '/tmp/twiggy.db.json' : path.join(ROOT_DIR, 'storage', 'twiggy.db.json'));
+const CANDIDATE_DATA_DIRS = [
+  path.join(ROOT_DIR, 'data'),
+  path.join(process.cwd(), 'data'),
+];
+export const DATA_DIR = CANDIDATE_DATA_DIRS.find((p) => fs.existsSync(p)) || CANDIDATE_DATA_DIRS[0];
 
 export const HIGH_VALUE_THRESHOLD = 2000;
 export const TAX_RATE = 0.05; // 5% GST

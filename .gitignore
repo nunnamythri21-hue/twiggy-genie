@@ -3,6 +3,7 @@ dist/
 .env
 .env.local
 storage/
+.vercel/
 *.log
 evals/results.json
 .DS_Store

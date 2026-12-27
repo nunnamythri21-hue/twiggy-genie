@@ -11,6 +11,16 @@ export interface AuthTokenPayload {
   sub: string;
   email: string;
   isEval?: boolean;
+  profile?: {
+    name: string;
+    diet: User['diet'];
+    allergens: string[];
+    city: string;
+    address: string;
+    lat: number;
+    lng: number;
+    budget: number;
+  };
 }
 
 export interface AuthenticatedRequest extends Request {
@@ -27,6 +37,16 @@ export function signToken(user: User): string {
     sub: user.id,
     email: user.email,
     isEval: user.isEvalUser,
+    profile: {
+      name: user.name,
+      diet: user.diet,
+      allergens: user.allergens,
+      city: user.city,
+      address: user.address,
+      lat: user.lat,
+      lng: user.lng,
+      budget: user.budget,
+    },
   };
   return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
 }
@@ -43,7 +63,29 @@ export function resolveUserFromToken(token?: string): User | null {
   if (!token) return null;
   const payload = verifyToken(token);
   if (!payload?.sub) return null;
-  return db.getUserById(payload.sub) || null;
+  const existing = db.getUserById(payload.sub);
+  if (existing) return existing;
+  // Serverless cold-start resilience: rehydrate user from signed JWT claims
+  if (payload.profile) {
+    const hydrated: User = {
+      id: payload.sub,
+      email: payload.email,
+      name: payload.profile.name,
+      passwordHash: '',
+      diet: payload.profile.diet,
+      allergens: payload.profile.allergens,
+      city: payload.profile.city,
+      address: payload.profile.address,
+      lat: payload.profile.lat,
+      lng: payload.profile.lng,
+      budget: payload.profile.budget,
+      isEvalUser: payload.isEval,
+      createdAt: new Date().toISOString(),
+    };
+    db.saveUser(hydrated);
+    return hydrated;
+  }
+  return null;
 }
 
 export function extractBearerToken(req: Request): string | undefined {
