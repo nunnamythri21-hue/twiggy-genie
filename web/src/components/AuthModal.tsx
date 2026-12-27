@@ -108,8 +108,23 @@ export const AuthModal: React.FC<Props> = ({ mode: initialMode, user, onAuthSucc
         )}
 
         {error && (
-          <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 font-medium">
-            {error}
+          <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 font-medium space-y-1.5">
+            <div>{error}</div>
+            {mode === 'login' && error.toLowerCase().includes('no account found') && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!name && email.includes('@')) {
+                    setName(email.split('@')[0]);
+                  }
+                  setMode('signup');
+                  setError('');
+                }}
+                className="inline-flex items-center font-bold text-twiggy-700 hover:underline"
+              >
+                Create account with {email || 'this email'} →
+              </button>
+            )}
           </div>
         )}
 

@@ -108,8 +108,15 @@ export function signupUser(input: {
 
 export function loginUser(email: string, password: string): { ok: true; token: string; user: PublicUser } | { ok: false; code: string; message: string } {
   const user = db.getUserByEmail(email.trim().toLowerCase());
-  if (!user || !bcrypt.compareSync(password, user.passwordHash)) {
-    return { ok: false, code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' };
+  if (!user) {
+    return {
+      ok: false,
+      code: 'ACCOUNT_NOT_FOUND',
+      message: 'No account found for this email. Switch to Sign Up to create one.',
+    };
+  }
+  if (!bcrypt.compareSync(password, user.passwordHash)) {
+    return { ok: false, code: 'INVALID_CREDENTIALS', message: 'Incorrect password for this account.' };
   }
   return { ok: true, token: signToken(user), user: toPublicUser(user) };
 }
